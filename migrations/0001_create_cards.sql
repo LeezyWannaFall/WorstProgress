@@ -7,7 +7,6 @@ CREATE TABLE IF NOT EXISTS leetcode_cards (
     description TEXT NOT NULL,
     problems TEXT NOT NULL,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    updated_at TIMESTAMPTZ NOT NULL
 )
 
 CREATE TABLE IF NOT EXISTS osumap_cards (
@@ -19,7 +18,6 @@ CREATE TABLE IF NOT EXISTS osumap_cards (
     description TEXT NOT NULL,
     problems TEXT NOT NULL,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    updated_at TIMESTAMPTZ NOT NULL
 );
 
 -- +goose down
