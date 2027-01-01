@@ -7,6 +7,8 @@ import (
 	"uuid"
 
 	"github.com/LeezyWannaFall/WorstProgress/internal/model"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 var ErrCardNotFound error = errors.New("Card not found")
@@ -14,11 +16,12 @@ var ErrCardNotFound error = errors.New("Card not found")
 // 1. NewCard
 func (s *Store) NewOsuMapCard(ctx context.Context, name, desc, problems string, mapID, miss int, fc bool) error {
 	query := `
-		INSERT INTO osumap_cards
-		VALUES($1, $2, $3, $4, $5, $6)
+		INSERT INTO osumap_cards (id, name, map_id, full_combo, miss, description, problems)
+		VALUES($1, $2, $3, $4, $5, $6, $7)
 	`
 
-	_, err := s.db.Exec(ctx, query, name, mapID, fc, miss, desc, problems)
+	id := pgtype.UUID{Bytes: uuid.New(), Valid: true}
+	_, err := s.db.Exec(ctx, query, id, name, mapID, fc, miss, desc, problems)
 	if err != nil {
 		return fmt.Errorf("exec query: %w", err)
 	}
@@ -92,7 +95,8 @@ func (s *Store) ListOfCards(ctx context.Context) ([]model.OsuMapCard, error) {
 			miss, 
 			description, 
 			problems, 
-			created_at
+			created_at,
+			updated_at
 		FROM osumap_cards
 	`
 	
@@ -114,11 +118,16 @@ func (s *Store) ListOfCards(ctx context.Context) ([]model.OsuMapCard, error) {
 			&card.Description, 
 			&card.Problems, 
 			&card.CreatedAt,
+			&card.UpdatedAt,
 		)
 		if err != nil {
 			return nil, fmt.Errorf("scan rows: %w", err)
 		}
 		cards = append(cards, card)
+	}
+
+	if rows.Err() != nil {
+		return nil, fmt.Errorf("rows: %w", rows.Err())
 	}
 
 	return cards, nil
@@ -135,8 +144,10 @@ func (s *Store) GetOsuMapCard(ctx context.Context, id uuid.UUID) (model.OsuMapCa
 			miss, 
 			description, 
 			problems, 
-			created_at
-		FROM osumap_card
+			created_at,
+			updated_at
+		FROM osumap_cards
+		WHERE id = $1
 	`
 	
 	var card model.OsuMapCard
@@ -149,7 +160,12 @@ func (s *Store) GetOsuMapCard(ctx context.Context, id uuid.UUID) (model.OsuMapCa
 		&card.Description,
 		&card.Problems,
 		&card.CreatedAt,
+		&card.UpdatedAt,
 	)
+
+	if errors.Is(err, pgx.ErrNoRows) {
+		return model.OsuMapCard{}, ErrCardNotFound
+	}
 	
 	if err != nil {
 		return model.OsuMapCard{}, fmt.Errorf("scan row: %w", err)

@@ -1,14 +1,14 @@
 -- +goose up
 CREATE TABLE IF NOT EXISTS leetcode_cards (
-    id TEXT NOT NULL,
+    id UUID NOT NULL,
     name TEXT NOT NULL,
     number INT NOT NULL,
     complete BOOLEAN NOT NULL DEFAULT FALSE,
     description TEXT NOT NULL,
     problems TEXT NOT NULL,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-)
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
 
 CREATE TABLE IF NOT EXISTS osumap_cards (
     id UUID PRIMARY KEY,
@@ -19,7 +19,7 @@ CREATE TABLE IF NOT EXISTS osumap_cards (
     description TEXT NOT NULL,
     problems TEXT NOT NULL,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
 -- +goose down
