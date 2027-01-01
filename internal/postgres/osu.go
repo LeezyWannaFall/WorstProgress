@@ -2,10 +2,14 @@ package postgres
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"uuid"
+
 	"github.com/LeezyWannaFall/WorstProgress/internal/model"
 )
+
+var ErrCardNotFound error = errors.New("Card not found")
 
 // 1. NewCard
 func (s *Store) NewOsuMapCard(ctx context.Context, name, desc, problems string, mapID, miss int, fc bool) error {
@@ -23,21 +27,133 @@ func (s *Store) NewOsuMapCard(ctx context.Context, name, desc, problems string, 
 }
 
 // 2. UpdateCard
-func (s *Store) UpdateOsuMapCard(ctx context.Context, args ...any) error {
-	// To do: implement method
+func (s *Store) UpdateOsuMapCard(ctx context.Context, id uuid.UUID, newCard model.OsuMapCard) error {
+	query := `
+		UPDATE osumap_cards
+		SET name = $2,
+			map_id = $3,
+			full_combo = $4,
+			miss = $5,
+			description = $6,
+			problems = $7,
+			updated_at = NOW()
+		WHERE id = $1
+	`
+
+	tag, err := s.db.Exec(
+		ctx, 
+		query, 
+		id, 
+		newCard.Name, 
+		newCard.MapID, 
+		newCard.FullCombo, 
+		newCard.Miss, 
+		newCard.Description,
+		newCard.Problems,
+	)
+	
+	if err != nil {
+		return fmt.Errorf("query execution: %w", err)
+	}
+
+	if tag.RowsAffected() == 0 {
+		return ErrCardNotFound
+	}
+
+	return nil
 }
 
 // 3. DeleteCard
 func (s *Store) DeleteOsuMapCard(ctx context.Context, id uuid.UUID) error {
-	// To do: implement method
+	query := `
+        DELETE FROM osumap_cards
+        WHERE id = $1
+    `
+	
+    tag, err := s.db.Exec(ctx, query, id)
+    if err != nil {
+        return fmt.Errorf("execution query: %w", err)
+    }
+	
+    if tag.RowsAffected() == 0 {
+        return ErrCardNotFound
+    }
+	
+    return nil
 }
 
 // 4. ListOfCards
 func (s *Store) ListOfCards(ctx context.Context) ([]model.OsuMapCard, error) {
-	// To do: implement method
+	query := `
+		SELECT id, 
+			name, 
+			map_id, 
+			full_combo, 
+			miss, 
+			description, 
+			problems, 
+			created_at
+		FROM osumap_cards
+	`
+	
+	rows, err := s.db.Query(ctx, query)
+	if err != nil {
+		return nil, fmt.Errorf("select rows from osu: %w", err)
+	}
+	defer rows.Close()
+
+	var cards []model.OsuMapCard
+	for rows.Next() {
+		var card model.OsuMapCard
+		err := rows.Scan(
+			&card.ID, 
+			&card.Name, 
+			&card.MapID, 
+			&card.FullCombo, 
+			&card.Miss, 
+			&card.Description, 
+			&card.Problems, 
+			&card.CreatedAt,
+		)
+		if err != nil {
+			return nil, fmt.Errorf("scan rows: %w", err)
+		}
+		cards = append(cards, card)
+	}
+
+	return cards, nil
 }
 
 // 5. GetCard
-func (s *Store) GetOsuMapCard(ctx context.Context, args ...any) (model.OsuMapCard, error) {
-	// To do: implement method
+func (s *Store) GetOsuMapCard(ctx context.Context, id uuid.UUID) (model.OsuMapCard, error) {
+	query := `
+		SELECT
+			id, 
+			name, 
+			map_id, 
+			full_combo, 
+			miss, 
+			description, 
+			problems, 
+			created_at
+		FROM osumap_card
+	`
+	
+	var card model.OsuMapCard
+	err := s.db.QueryRow(ctx, query, id).Scan(
+		&card.ID, 
+		&card.Name, 
+		&card.MapID, 
+		&card.FullCombo, 
+		&card.Miss, 
+		&card.Description,
+		&card.Problems,
+		&card.CreatedAt,
+	)
+	
+	if err != nil {
+		return model.OsuMapCard{}, fmt.Errorf("scan row: %w", err)
+	}
+
+	return card, nil 
 }
