@@ -1,6 +1,6 @@
 -- +goose up
 CREATE TABLE IF NOT EXISTS leetcode_cards (
-    id UUID NOT NULL,
+    id UUID PRIMARY KEY,
     name TEXT NOT NULL,
     number INT NOT NULL,
     complete BOOLEAN NOT NULL DEFAULT FALSE,

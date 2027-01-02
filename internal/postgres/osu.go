@@ -108,18 +108,7 @@ func (s *Store) ListOfCards(ctx context.Context) ([]model.OsuMapCard, error) {
 
 	var cards []model.OsuMapCard
 	for rows.Next() {
-		var card model.OsuMapCard
-		err := rows.Scan(
-			&card.ID, 
-			&card.Name, 
-			&card.MapID, 
-			&card.FullCombo, 
-			&card.Miss, 
-			&card.Description, 
-			&card.Problems, 
-			&card.CreatedAt,
-			&card.UpdatedAt,
-		)
+		card, err := scanOsuMapCard(rows)
 		if err != nil {
 			return nil, fmt.Errorf("scan rows: %w", err)
 		}
@@ -149,20 +138,8 @@ func (s *Store) GetOsuMapCard(ctx context.Context, id uuid.UUID) (model.OsuMapCa
 		FROM osumap_cards
 		WHERE id = $1
 	`
-	
-	var card model.OsuMapCard
-	err := s.db.QueryRow(ctx, query, id).Scan(
-		&card.ID, 
-		&card.Name, 
-		&card.MapID, 
-		&card.FullCombo, 
-		&card.Miss, 
-		&card.Description,
-		&card.Problems,
-		&card.CreatedAt,
-		&card.UpdatedAt,
-	)
 
+	card, err := scanOsuMapCard(s.db.QueryRow(ctx, query, pgtype.UUID{Bytes: id, Valid: true}))
 	if errors.Is(err, pgx.ErrNoRows) {
 		return model.OsuMapCard{}, ErrCardNotFound
 	}
@@ -172,4 +149,23 @@ func (s *Store) GetOsuMapCard(ctx context.Context, id uuid.UUID) (model.OsuMapCa
 	}
 
 	return card, nil 
+}
+
+func scanOsuMapCard(row pgx.Row) (model.OsuMapCard, error) {
+	var card model.OsuMapCard
+	if err := row.Scan(
+		&card.ID, 
+		&card.Name, 
+		&card.MapID, 
+		&card.FullCombo, 
+		&card.Miss, 
+		&card.Description,
+		&card.Problems,
+		&card.CreatedAt,
+		&card.UpdatedAt,
+	); err != nil {
+		return model.OsuMapCard{}, err
+	}
+
+	return card, nil
 }
